@@ -1,6 +1,6 @@
 # MGX Print System — 综合业务需求文档
 
-> 版本：v0.6（CRM + ERP／业务规范及架构修订）  
+> 版本：v0.7（四层架构／Workflow 与 Bukku 导入）  
 > 日期：2026-12-20  
 > 项目：MGX Print System  
 > 状态：需求收集／待业务确认；**不是已签核的最终 PRD**  
@@ -29,8 +29,8 @@ MGX Print System 是面向小型印刷业务的 CRM + ERP 一体化系统，以 
 4. 建立 Sales Order，记录 Header 与 Job Item Lines，可从 WhatsApp 原始消息辅助提取订单草稿。
 5. 根据 SO 产生 Invoice，登记 Full／Partial／Credit Sales 等付款安排；Invoice 与 Payment 对接 Bukku。
 6. 根据一张或多张 SO 建立 Work Order，准备 OneDrive Artwork 和供应商可访问的共享 URL。
-7. 满足印刷提交条件后，通过 Resend 向 E-Print 发送 Work Order 及 Artwork 下载链接。
-8. 处理 E-Print 拒绝 Artwork 后的修改与重新提交；必要时建立 PO 并同步 Bukku Bill。
+7. 满足印刷提交条件后，委外下发 Workflow 自动创建 PO、准备 OneDrive URL，并通过 Resend 向 E-Print 发送印刷资料。
+8. 处理 E-Print 拒绝 Artwork 后的修改与重新提交；按既有 PO 与 Bukku Bill 同步规则处理，避免重复采购。
 9. 月末核对 E-Print Statement 与 WO Cost，以及 Bukku Statement 与 ERP Invoice Sales。
 10. Dashboard 汇总订单、工单、销售和供应商款项。
 
@@ -45,13 +45,13 @@ MGX Print System 是面向小型印刷业务的 CRM + ERP 一体化系统，以 
 - Transactions：Purchase Order、Goods Receipt（记录供应商 Delivery Order）、Supplier Bill、Supplier Refund、Purchase Return；Vendor Payment（待确认）。
 - Inquiries：AP Purchase Price History、Vendor Outstanding Amount、Vendor Reservation Amount。
 - Reports：E-Print Monthly Reconciliation（WO Cost Total vs Statement Total、Match Yes/No、Statement PDF）。
-- Integration：PO → Bukku Bill。
+- Integration：PO → Bukku Bill；PO 主子行必须提供 Order Detail 列，记录实际印刷内容及加工要求。
 - 待细化：WO/PO/Bill 关系、采购价格、审批、账期、对账差异容忍度、跨月费用、重复工单、调整及确认人。
 
 ### M02 — Sales（销售管理）
 - Master Data：Sales Price List（建议）；引用 CRM Customer 与 Inventory Product。
 - Transactions：Quotation Header/Lines、Sales Order Header/Job Item Lines、Invoice Header/Job Item Lines、Payment Lines、Credit Sales、Delivery Order、Customer Refund、Sales Return。
-- SO 列表采用 Microsoft Lists 风格；Catalog 主行与 Finishing 子行采用层级明细；Duplicate、WhatsApp 原始消息提取草稿并人工核对；单张或多张 SO 创建 WO/Invoice；SO 与 WO 支持行级多对多分配。
+- SO 主子行必须提供 Order Detail 列，记录实际印刷内容及加工要求；SO 列表采用 Microsoft Lists 风格；Catalog 主行与 Finishing 子行采用层级明细；Duplicate、WhatsApp 原始消息提取草稿并人工核对；单张或多张 SO 创建 WO/Invoice；SO 与 WO 支持行级多对多分配。
 - Quotation 支持 WhatsApp 分享；转换 SO 为建议，版本、有效期、审批、接受状态待定义。
 - Payment Lines：Payment Type（Bank In、Cash Deposit、Cash、DuitNow QR 等）、Recipient Reference、Amount RM、Payment Slip；Pending、Partial Payment、Full Payment。
 - Inquiries：AR Sales Price History、Pending SO 数量/金额；Customer Outstanding（建议）。
@@ -70,7 +70,7 @@ MGX Print System 是面向小型印刷业务的 CRM + ERP 一体化系统，以 
 - 当前外包印刷为主，库存交易、仓库、成本核算是否纳入 MVP 待确认。Finishing 主数据归 Manufacturing，Inventory/Sales/Procurement 引用，避免重复维护。
 
 ### M04 — Manufacturing（生产管理）
-- Master Data：Finishing；Production Processes（建议）；BOM、Routes（待确认）。
+- Master Data：Finishing；Production Processes（建议）；BOM（支持创建并触发 Bundle Workflow）、Routes（待确认）。
 - Transactions：Work Order Header/Job Item Lines、Consolidated WO、Subcontracting（委外生产）、Artwork Management、Submit to Print、Resubmit。
 - 支持 1 SO → 1 WO、1 SO → N WO、N SO → 1 WO、N SO → N WO；每个 SO Item 可独立建立 WO。单张 SO 的 WO 可引用对应原 Artwork；N SO → 1 WO 需上传新合并 PDF/JPG 并生成共享 URL，完成前 Pending。
 - WO 状态至少 Pending、Submitted；Catalog/Finishing 统一明细；普通订单 Full Payment 才能提交，Partial Payment 不放行，Credit Sales 例外（授权、额度、到期条件待确认）。
@@ -78,13 +78,13 @@ MGX Print System 是面向小型印刷业务的 CRM + ERP 一体化系统，以 
 - Inquiries：Pending WO 数量/金额、WO Cost、Production Status（待细化）。
 - Integration：OneDrive、Resend、E-Print，由公共 Workflow 编排。
 - 待细化：成本、供应商接受/拒绝反馈、发送失败重试、状态、版本、取消及重复提交保护。
-- 必须支持 Subcontract Manufacturing，E-Print 为委外供应商；内部生产、BOM、Routes 不视为已批准 MVP。
+- 必须支持 Subcontract Manufacturing，E-Print 为委外供应商；BOM 创建及自动生成 Bundle 为明确需求；内部生产及 Routes 不视为已批准 MVP。
 
 ### M05 — CRM（客户关系管理）
 - Master Data：Customer、Contact、Customer Labels；Customer Groups（建议）。
 - Transactions：WhatsApp Inbox（优先复用 Kapso Inbox）、WhatsApp Conversations；Customer Activities、Leads、Opportunities（建议）。
 - Inquiries（建议）：Customer Order History、Communication History、Customer 360° View（引用报价、SO、Invoice、Payment、AR Price History、WO 状态）。
-- Integration：Kapso WhatsApp、Bukku Customer Sync；订单资料及业务通知通过 Workflow 调用 Kapso 发送；支持从 WhatsApp 联系人/对话建立 Customer/Contact，订单草稿提取交 Sales。
+- Integration：Kapso WhatsApp、Bukku Customer Sync；Customer 页面必须提供 Import Customer from Bukku 按钮，通过 Workflow 导入既有资料；订单资料及业务通知通过 Workflow 调用 Kapso 发送；支持从 WhatsApp 联系人/对话建立 Customer/Contact，订单草稿提取交 Sales。
 - 待细化：字段、客户联系人关系、重复检查、Bukku 主数据归属及同步方向。
 
 ### 3.6 跨模块公共能力（非第六业务模块）
@@ -141,6 +141,9 @@ MGX Print System 是面向小型印刷业务的 CRM + ERP 一体化系统，以 
 - 用于月结销售核对。
 - 财务相关字段以 Bukku 实际字段规范为主要依据；Sales、Procurement 等同步相关单据应尽量覆盖适用的 Bukku 字段。先建立字段映射及必填、类型、精度、税务、币种、状态和转换规则；SO/PO/Return/Refund 等是否存在直接 API 对应实体须验证，不假定全部可直接同步。
 
+- 支持通过 Workflow 将 Bukku 既有资料导入 MGX，Customer 为明确示例；其他实体按 API 支持范围确认。
+- MGX 与 Bukku 保持独立编号及字段；界面必须显示独立 Bukku 字段，例如 Invoice Number 与 Bukku Invoice Number，不能以外部编号覆盖内部编号。建议另存 Bukku Record ID 用于匹配、同步与防重复；适用实体、字段编辑权限及冲突规则待确认。
+
 **待验证**：Bukku API 支持的实体／字段、单向或双向同步、官方账务主记录、错误处理、幂等性及数据冲突规则。
 
 #### INT-05 E-Print — Supplier Communication
@@ -170,6 +173,14 @@ E-Print 为外包印刷供应商。当前明确的交付渠道是 **Resend 邮�
 - Manufacturing 必须支持 Subcontracting；E-Print 为委外供应商，Vendor Master 支持识别 Subcontractor。建议支持委外 WO、PO、收货及成本关联；具体 ERPNext 单据映射待调研。SO–WO 行级多对多保留；建议主行及子行作为完整生产组合，是否允许子行独立委外待确认。
 - 所有五大模块以 ERPNext 业务规范为设计基准，印刷特有层级行、Artwork、Workflow 等作为明确扩展需求；不宣称已验证 ERPNext 原生支持所有扩展。
 
+### 3.10 v0.7 新增业务需求
+
+- Order Detail：Sales Order 与 Purchase Order 明细必须有独立列，记录客户名片姓名、职位、联系方式、印刷文字及加工要求等订单特定资料，与 Item 标准描述分开。建议支持多行文本、主子行各自记录，并在 Quotation/SO/WO/PO 等单据间按需传递；长度、必填、Invoice/DO 显示范围及对外信息最小化待确认。
+- BOM → Bundle：创建 BOM 后可立即通过 Workflow 自动创建 Item Bundle，保持 Main/Sub Lines 结构。建议配置组件筛选及映射，避免将内部原材料误作为销售子行；BOM 更新后的同步策略待确认。
+- SO → WO：Sales Order 提供 Create Work Order 按钮，调用 Workflow 创建 WO，保留 SO Line 与 WO Line 多对多关联。
+- WO → Procurement → E-Print：委外下发时 Workflow 自动创建 Purchase Order，再通过 OneDrive 准备 Artwork URL、Resend 发送 E-Print 邮件。原付款放行规则保留；建议记录执行状态、幂等键、失败重试及已创建 PO 引用，防止重复采购或发送。
+- Bukku Import：通过 Workflow 导入现有 Bukku 数据；Customer 页面提供 Import Customer from Bukku 按钮。MGX 与 Bukku 单据编号/标识分离，界面展示独立 Bukku 字段；建议导入预览、匹配、冲突处理、结果日志及重复导入保护，其他导入实体与历史数据范围待确认。
+
 ## 4. 核心数据实体（概念层，按模块归属）
 
 - Procurement：Vendor、Purchase Order/Line（主子行）、Goods Receipt、Purchase Return、Supplier Refund、E-Print Statement、AP Price History（查询模型待定）。
@@ -177,7 +188,7 @@ E-Print 为外包印刷供应商。当前明确的交付渠道是 **Resend 邮�
 - Inventory：Product/Item（原 Catalog）、Item Bundle/Lines（主子关系）；库存实体待确认。
 - Manufacturing：Finishing、Work Order/Line、SO Line–WO Line Allocation、Artwork File。
 - CRM：Customer、Contact、Customer Label、Conversation Reference。
-- 公共技术实体：Integration Log、Workflow Definition/Execution（概念建议）。
+- 公共技术实体：Integration Log、Workflow Definition/Execution（概念建议）；适用实体保存独立 MGX 与 Bukku 编号，建议外部 Record ID；SO/PO 主子行包含 Order Detail。
 
 **建议而非定案**：
 - 使用 SO Line↔WO Line 分配关系支持多对多；建议记录分配数量、防止重复分配，同一行按数量拆分待确认。
@@ -209,6 +220,11 @@ E-Print 为外包印刷供应商。当前明确的交付渠道是 **Resend 邮�
 | BR-15 | Manufacturing 支持委外，Vendor Master 支持 Subcontractor | 已明确 |
 | BR-16 | 系统 File Storage 使用 OneDrive | 已明确 |
 | BR-17 | 财务相关字段尽量覆盖适用 Bukku 字段规范 | 已明确，映射待验证 |
+| BR-18 | SO/PO 明细必须包含 Order Detail | 已明确 |
+| BR-19 | 创建 BOM 后可通过 Workflow 自动创建 Bundle | 已明确 |
+| BR-20 | SO 按钮通过 Workflow 创建 WO；委外下发自动创建 PO 并发送 E-Print 邮件 | 已明确 |
+| BR-21 | 支持 Bukku 既有资料 Workflow 导入及 Customer 导入按钮 | 已明确 |
+| BR-22 | MGX 与 Bukku 编号分离，界面显示独立 Bukku 字段 | 已明确 |
 
 ## 6. 页面与操作（初步）
 
@@ -228,7 +244,7 @@ E-Print 为外包印刷供应商。当前明确的交付渠道是 **Resend 邮�
 
 ### 8.1 架构方向（用户明确要求）
 
-- NocoBase：仅作为底座架构、接口及模块设计参考；按需复用、适配或自行开发，不要求完整移植或依赖 NocoBase。用户管理模块必须具备，单用户场景可参考其设计，权限范围待确认；用户要求数据、界面/业务程序与底座分离。概念分层按用户描述为上层数据、中间界面、下层底座；实际运行依赖与业务服务边界需技术设计验证，不宣称是 NocoBase 官方架构。
+- NocoBase：仅作为底座架构、接口及模块设计参考；按需复用、适配或自行开发，不要求完整移植或依赖 NocoBase。用户管理模块必须具备，单用户场景可参考其设计，权限范围待确认；用户要求数据、界面/业务程序与底座分离。概念分层以本版四层架构为准，取代旧三层描述；实际运行依赖与业务服务边界需技术设计验证，不宣称是 NocoBase 官方架构。
 - ERPNext：五大模块必须依据其业务规范设计，包括主数据、单据关联、业务状态及交易联动；不默认移植整个 ERPNext 或其技术栈。
 - shadcn/ui：主要 UI 组件方向；仅在实际复用 NocoBase UI 时评估兼容性；不强制使用其原生界面。
 - Workflow Engine：公共能力，统一编排 OneDrive、E-Print/Resend、Kapso 通知；Workflow 实现不限 NocoBase，可选择其他引擎或自研，建议支持触发器、条件、动作、执行日志、重试、权限及幂等。核心 ERP 验证与数据一致性由业务服务保证。
@@ -238,7 +254,30 @@ E-Print 为外包印刷供应商。当前明确的交付渠道是 **Resend 邮�
 - Bukku：财务字段规范及会计集成基准；在数据模型冻结前完成适用实体字段映射，区分 MGX 内部字段、Bukku 字段和转换规则。
 - OneDrive：系统业务文件统一存储服务；文件访问权限、引用、版本、保留及共享策略待设计。
 
-### 8.2 调研清单
+### 8.2 四层系统架构（用户明确要求）
+
+| Layer | Name | Responsibility |
+|---|---|---|
+| L01 | Presentation | shadcn/ui、表单、列表、按钮、Inbox、独立 Bukku 字段展示 |
+| L02 | Workflow | 手动/自动触发、跨模块编排、外部集成、导入 |
+| L03 | ERP Business | ERPNext 规范下五大模块、单据关系、业务验证 |
+| L04 | Foundation | 数据模型、API、用户权限、文件管理、日志；NocoBase 按需参考 |
+
+建议 UI 发起操作、Workflow 编排、ERP Business Layer 强制业务规则、Foundation 提供技术能力；普通查询无需强制经过 Workflow。此为逻辑分层，不预设部署拓扑或具体技术栈。
+
+### 8.3 Workflow 清单
+
+| ID | Trigger | Action |
+|---|---|---|
+| WF-001 | SO Create Work Order 按钮 | 验证并创建 WO、关联来源行 |
+| WF-002 | WO 委外下发 | 验证付款及工单、自动创建 PO、准备 OneDrive URL、Resend 邮件至 E-Print |
+| WF-003 | BOM 创建 | 按映射自动创建 Item Bundle |
+| WF-004 | Import Customer from Bukku 按钮 | 获取 Bukku 客户资料、映射并导入 CRM，保留独立外部编号 |
+| WF-005 | 业务通知触发（具体条件待确认） | Kapso 发送客户订单资料及通知 |
+
+Workflow 引擎仍独立选型；建议支持执行记录、权限、重试、幂等及错误处理。Bukku 导入/同步不应覆盖 MGX 内部编号。
+
+### 8.4 调研清单
 
 - R&D-001 Modern Web Guidance：调研 Codex 开发规范、Baseline Web 技术及 legacy-scan；候选命令 npx modern-web-guidance@latest install 和 npx modern-web-guidance@latest legacy-scan；未安装或执行。
 - R&D-002 AI-Native ERP：用户明确要求系统便于 AI 操作。调研 API-first、结构化 Tool Calling、权限、业务验证、审批、审计、MCP（可选）；AI 与用户共享业务规则，不绕过付款放行或印刷提交控制。具体模型、框架及工具未定。
@@ -265,7 +304,7 @@ E-Print 为外包印刷供应商。当前明确的交付渠道是 **Resend 邮�
 | Q15 | 系统角色、用户权限、审计、备份和数据保留要求？ | 待确认 |
 | Q16 | MVP 范围、阶段优先级、验收测试及上线条件？ | 待确认 |
 | Q17 | Inventory 实际库存范围、仓库及成本核算？ | 待确认 |
-| Q18 | Manufacturing 是否需要内部生产、BOM、Routes？ | 待确认 |
+| Q18 | BOM 创建及 Bundle Workflow 已明确；内部生产、Routes 范围？ | 待确认 |
 | Q19 | AR/AP Price History 是否包含主数据价格修改审计？ | 待确认 |
 | Q20 | 五模块主数据归属及新增建议功能是否接受？ | 五模块大致认可，新增建议细节待确认 |
 | Q21 | AI-Native API/Tool Calling/MCP 与 Modern Web Guidance 调研方案？ | 待调研 |
@@ -280,6 +319,10 @@ E-Print 为外包印刷供应商。当前明确的交付渠道是 **Resend 邮�
 | Q30 | ERPNext 委外流程、Vendor 属性、WO/PO/收货及成本关系？ | 待调研 |
 | Q31 | Bukku 实际实体及字段清单、必填字段、API 支持范围？ | 待验证 |
 | Q32 | OneDrive 全系统文件分类、权限及生命周期？ | 待确认 |
+| Q33 | Order Detail 长度、必填、单据传递及外部显示范围？ | 待确认 |
+| Q34 | BOM 到 Bundle 组件映射、更新及重复创建规则？ | 待确认 |
+| Q35 | 委外 Workflow 的 PO 合并/拆分、失败恢复及重新提交规则？ | 待确认 |
+| Q36 | Bukku 导入实体、历史范围、匹配、冲突、独立编号及 UI 字段权限？ | 待确认／API 待验证 |
 
 ## 10. 需求来源与变更记录
 
@@ -294,6 +337,8 @@ E-Print 为外包印刷供应商。当前明确的交付渠道是 **Resend 邮�
 - **v0.5（2026-12-20）**：根据五模块审阅补充 AP/AR Refund、收货/交付、Item Bundle、SO–WO 行级多对多、Workflow、Kapso Inbox 与 NocoBase/ERPNext/shadcn/ui 架构方向。
 
 - **v0.6（2026-12-20）**：增加 Sales/Purchase Return、SO/PO 主子行、层级 Bundle、委外及 Vendor 属性；明确 ERPNext 五模块规范、Bukku 财务字段基准、NocoBase 按需参考、Workflow 自由选型、OneDrive 全系统文件存储。
+
+- **v0.7（2026-12-20）**：新增 Order Detail、BOM→Bundle Workflow、SO→WO 与委外→PO→E-Print 自动化、四层架构、Bukku 导入及独立编号/界面字段。
 
 ## 11. 下一步
 
