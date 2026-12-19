@@ -1,6 +1,6 @@
 # MGX Print System — 综合业务需求文档
 
-> 版本：v0.7（四层架构／Workflow 与 Bukku 导入）  
+> 版本：v0.8（WhatsApp 前后端分离）  
 > 日期：2026-12-20  
 > 项目：MGX Print System  
 > 状态：需求收集／待业务确认；**不是已签核的最终 PRD**  
@@ -82,7 +82,7 @@ MGX Print System 是面向小型印刷业务的 CRM + ERP 一体化系统，以 
 
 ### M05 — CRM（客户关系管理）
 - Master Data：Customer、Contact、Customer Labels；Customer Groups（建议）。
-- Transactions：WhatsApp Inbox（优先复用 Kapso Inbox）、WhatsApp Conversations；Customer Activities、Leads、Opportunities（建议）。
+- Transactions：WhatsApp Inbox（优先 Official WhatsApp Web + MGX Browser Extension，待 PoC）、WhatsApp Conversations；Customer Activities、Leads、Opportunities（建议）。
 - Inquiries（建议）：Customer Order History、Communication History、Customer 360° View（引用报价、SO、Invoice、Payment、AR Price History、WO 状态）。
 - Integration：Kapso WhatsApp、Bukku Customer Sync；Customer 页面必须提供 Import Customer from Bukku 按钮，通过 Workflow 导入既有资料；订单资料及业务通知通过 Workflow 调用 Kapso 发送；支持从 WhatsApp 联系人/对话建立 Customer/Contact，订单草稿提取交 Sales。
 - 待细化：字段、客户联系人关系、重复检查、Bukku 主数据归属及同步方向。
@@ -103,7 +103,7 @@ MGX Print System 是面向小型印刷业务的 CRM + ERP 一体化系统，以 
 
 #### INT-02 Kapso — WhatsApp
 
-**已明确**：WhatsApp 集成基于 Kapso。
+**已明确**：Kapso 是必须保留的 WhatsApp Backend Integration Service，后台消息发送及 Workflow 自动通知继续基于 Kapso；不因 Inbox 前端调整而更换。人工聊天前端优先采用 Official WhatsApp Web + MGX Browser Extension，保留原生 Archive 等操作。
 
 目标业务功能：
 - 客户 WhatsApp 通讯与消息接收。
@@ -163,7 +163,7 @@ E-Print 为外包印刷供应商。当前明确的交付渠道是 **Resend 邮�
 - Sales：Customer Refund 记录实际客户退款；Delivery Order 记录交付证明。建议支持全额/部分退款、关联原 Invoice/Payment/SO，以及部分/分批交付、交付数量、日期、收货人及签收凭证；DO 与 Invoice 顺序待确认。
 - Inventory：Item Bundle 用于快速添加预设 Item 组合；必须展开为一个 Main Line 及其关联 Sub Lines，而非多个互不关联的主行；保留子行价格、成本及业务关联的设计建议；Bundle 定价、数量及适用单据待确认，不等同 BOM。
 - Manufacturing：每个 Sales Item 可独立建立 WO，支持跨 SO 合并；建议按行关联数量与剩余数量，避免重复分配。OneDrive Artwork Storage 与 E-Print Submission 由 Workflow 编排（准备文件、生成 URL、Resend 邮件、结果及重试）；付款验证等核心业务规则不可绕过。
-- CRM：WhatsApp Inbox 优先复用 Kapso Inbox，显示当前聊天客户的详情、标签（New/Existing Customer）、SO、付款记录；可登记或更新客户详情，必须有 Create Quotation 与 Create Sales Order 按钮。建议自动带入客户、AI 提取草稿、展示报价/发票/欠款/WO 状态；三栏布局为建议。订单资料及其他业务通知通过 Workflow 调用 Kapso，触发条件、模板、授权待确认。Kapso Inbox 的嵌入、扩展及 API 能力尚未验证。
+- CRM：WhatsApp Inbox 优先采用 Official WhatsApp Web + MGX Browser Extension（取代旧 Kapso Inbox 优先方案），显示当前聊天客户的详情、标签（New/Existing Customer）、SO、付款记录；可登记或更新客户详情，必须有 Create Quotation 与 Create Sales Order 按钮。建议自动带入客户、AI 提取草稿、展示报价/发票/欠款/WO 状态；三栏布局为建议。订单资料及其他业务通知通过 Workflow 调用 Kapso，触发条件、模板、授权待确认。Extension 仅增加客户详情及 ERP 操作，不重写原生聊天功能；当前联系人识别、浏览器兼容性、WhatsApp Business Coexistence、平台条款及安全边界待 PoC。Kapso Inbox 仅为备选建议，不是主要前端。
 
 ### 3.9 v0.6 业务修订（明确需求）
 
@@ -258,7 +258,7 @@ E-Print 为外包印刷供应商。当前明确的交付渠道是 **Resend 邮�
 
 | Layer | Name | Responsibility |
 |---|---|---|
-| L01 | Presentation | shadcn/ui、表单、列表、按钮、Inbox、独立 Bukku 字段展示 |
+| L01 | Presentation | shadcn/ui、表单、列表、按钮、Official WhatsApp Web + MGX Extension（优先候选）、独立 Bukku 字段展示 |
 | L02 | Workflow | 手动/自动触发、跨模块编排、外部集成、导入 |
 | L03 | ERP Business | ERPNext 规范下五大模块、单据关系、业务验证 |
 | L04 | Foundation | 数据模型、API、用户权限、文件管理、日志；NocoBase 按需参考 |
@@ -311,7 +311,7 @@ Workflow 引擎仍独立选型；建议支持执行记录、权限、重试、�
 | Q22 | Refund 与 Credit Note、Bukku 同步、收货及交付规则？ | 待确认 |
 | Q23 | Bundle 主子行展开已明确；定价、数量及适用单据？ | 待确认 |
 | Q24 | 同一 SO Line 是否允许数量拆分、WO 分配及取消规则？ | 待确认 |
-| Q25 | Kapso Inbox 复用/嵌入/扩展、客户识别及快捷操作接口？ | 待验证 |
+| Q25 | WhatsApp Web + Extension 的客户识别、快捷操作、Coexistence、浏览器兼容性及平台条款？ | 待验证 |
 | Q26 | NocoBase 按需参考/复用接口及模块、许可、升级；如复用 UI 再验证兼容性？ | 待调研 |
 | Q27 | ERPNext 五模块业务规范映射及独立 Workflow Engine 选型？ | 待调研 |
 | Q28 | Sales/Purchase Return 与库存、Credit Note、Refund 及 Bukku 映射？ | 待确认 |
@@ -339,6 +339,8 @@ Workflow 引擎仍独立选型；建议支持执行记录、权限、重试、�
 - **v0.6（2026-12-20）**：增加 Sales/Purchase Return、SO/PO 主子行、层级 Bundle、委外及 Vendor 属性；明确 ERPNext 五模块规范、Bukku 财务字段基准、NocoBase 按需参考、Workflow 自由选型、OneDrive 全系统文件存储。
 
 - **v0.7（2026-12-20）**：新增 Order Detail、BOM→Bundle Workflow、SO→WO 与委外→PO→E-Print 自动化、四层架构、Bukku 导入及独立编号/界面字段。
+
+- **v0.8（2026-12-20）**：明确 Kapso 后端必须保留，CRM Inbox 优先 Official WhatsApp Web + MGX Browser Extension；保留客户详情及业务按钮，原生聊天操作由 WhatsApp Web 负责，具体可行性待 PoC。
 
 ## 11. 下一步
 
