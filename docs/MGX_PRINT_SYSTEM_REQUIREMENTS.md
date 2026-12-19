@@ -1,9 +1,9 @@
 # MGX Print System — 综合业务需求文档
 
-> 版本：v0.8（WhatsApp 前后端分离）  
+> 版本：v0.9（A 类业务决策确认）  
 > 日期：2026-12-20  
 > 项目：MGX Print System  
-> 状态：需求收集／待业务确认；**不是已签核的最终 PRD**  
+> 状态：A 类业务决策已确认；B/C/D 待审查；**不是已签核的最终 PRD**  
 > 范围：汇总目前讨论过的 MGX Print System 需求，未确认事项保留为开放问题。
 
 ## 1. 项目目标与边界
@@ -12,7 +12,7 @@ MGX Print System 是面向小型印刷业务的 CRM + ERP 一体化系统，以 
 
 业务使用 E-Print 作为外部印刷供应商；Bukku 作为会计系统；Kapso 承接 WhatsApp 通讯；Resend 负责邮件；Microsoft OneDrive 储存 PDF/JPG Artwork，并向 E-Print 分享下载链接。
 
-**系统定位建议（待确认）**：MGX 管理业务流程，Bukku 保存正式会计记录；避免重复维护会计总账。具体开发框架、数据库、部署平台尚未确认。最初资料以 Power Apps 为背景，但不代表必须采用 Power Apps。
+**系统定位（已确认）**：MGX 管理业务流程，Bukku 保存正式会计记录；避免重复维护会计总账。具体开发框架、数据库、部署平台尚未确认。最初资料以 Power Apps 为背景，但不代表必须采用 Power Apps。
 
 ### 1.1 需求状态定义
 
@@ -43,7 +43,7 @@ MGX Print System 是面向小型印刷业务的 CRM + ERP 一体化系统，以 
 ### M01 — Procurement（采购管理）
 - Master Data：Vendor（支持委外供应商 Subcontractor）；Payment Terms（建议）。
 - Transactions：Purchase Order、Goods Receipt（记录供应商 Delivery Order）、Supplier Bill、Supplier Refund、Purchase Return；Vendor Payment（待确认）。
-- Inquiries：AP Purchase Price History、Vendor Outstanding Amount、Vendor Reservation Amount。
+- Inquiries：Item Purchase Price History、Vendor Outstanding Amount、Vendor Reservation Amount。
 - Reports：E-Print Monthly Reconciliation（WO Cost Total vs Statement Total、Match Yes/No、Statement PDF）。
 - Integration：PO → Bukku Bill；PO 主子行必须提供 Order Detail 列，记录实际印刷内容及加工要求。
 - 待细化：WO/PO/Bill 关系、采购价格、审批、账期、对账差异容忍度、跨月费用、重复工单、调整及确认人。
@@ -51,10 +51,10 @@ MGX Print System 是面向小型印刷业务的 CRM + ERP 一体化系统，以 
 ### M02 — Sales（销售管理）
 - Master Data：Sales Price List（建议）；引用 CRM Customer 与 Inventory Product。
 - Transactions：Quotation Header/Lines、Sales Order Header/Job Item Lines、Invoice Header/Job Item Lines、Payment Lines、Credit Sales、Delivery Order、Customer Refund、Sales Return。
-- SO 主子行必须提供 Order Detail 列，记录实际印刷内容及加工要求；SO 列表采用 Microsoft Lists 风格；Catalog 主行与 Finishing 子行采用层级明细；Duplicate、WhatsApp 原始消息提取草稿并人工核对；单张或多张 SO 创建 WO/Invoice；SO 与 WO 支持行级多对多分配。
+- SO 主子行必须提供 Order Detail 列，记录实际印刷内容及加工要求；SO 列表必须提供 View Dropdown，不限定 Microsoft Lists 风格；Catalog 主行与 Finishing 子行采用层级明细；Duplicate、WhatsApp 原始消息提取草稿并人工核对；单张或多张 SO 创建 WO/Invoice；SO 与 WO 支持行级多对多分配。
 - Quotation 支持 WhatsApp 分享；转换 SO 为建议，版本、有效期、审批、接受状态待定义。
 - Payment Lines：Payment Type（Bank In、Cash Deposit、Cash、DuitNow QR 等）、Recipient Reference、Amount RM、Payment Slip；Pending、Partial Payment、Full Payment。
-- Inquiries：AR Sales Price History、Pending SO 数量/金额；Customer Outstanding（建议）。
+- Inquiries：Item Sales Price History、Pending SO 数量/金额；Customer Outstanding（建议）。
 - Reports：Daily/Weekly/Monthly Sales；Bukku Monthly Reconciliation（ERP Invoice Sales Total vs Bukku Statement Total、Match Yes/No、Statement PDF）。
 - Integration：Bukku Invoice/Payment；Kapso 分享报价及发票。
 - Setup：Payment Types。
@@ -81,15 +81,15 @@ MGX Print System 是面向小型印刷业务的 CRM + ERP 一体化系统，以 
 - 必须支持 Subcontract Manufacturing，E-Print 为委外供应商；BOM 创建及自动生成 Bundle 为明确需求；内部生产及 Routes 不视为已批准 MVP。
 
 ### M05 — CRM（客户关系管理）
-- Master Data：Customer、Contact、Customer Labels；Customer Groups（建议）。
+- Master Data：Company、Customer、Contact、Customer Labels、Customer Groups。
 - Transactions：WhatsApp Inbox（优先 Official WhatsApp Web + MGX Browser Extension，待 PoC）、WhatsApp Conversations；Customer Activities、Leads、Opportunities（建议）。
-- Inquiries（建议）：Customer Order History、Communication History、Customer 360° View（引用报价、SO、Invoice、Payment、AR Price History、WO 状态）。
+- Inquiries（建议）：Customer Order History、Communication History、Customer 360° View（引用报价、SO、Invoice、Payment、Item Sales Price History、WO 状态）。
 - Integration：Kapso WhatsApp、Bukku Customer Sync；Customer 页面必须提供 Import Customer from Bukku 按钮，通过 Workflow 导入既有资料；订单资料及业务通知通过 Workflow 调用 Kapso 发送；支持从 WhatsApp 联系人/对话建立 Customer/Contact，订单草稿提取交 Sales。
 - 待细化：字段、客户联系人关系、重复检查、Bukku 主数据归属及同步方向。
 
 ### 3.6 跨模块公共能力（非第六业务模块）
 - Dashboard：Pending SO 数量/金额、Daily/Weekly/Monthly Sales、Pending WO 数量/金额、Vendor Outstanding、Vendor Reservation；指标口径、状态、日期、币种、税费及 Reservation 定义待确认。
-- AR/AP Price History（已提出）：Sales 维护销售历史查询，Procurement 维护采购历史查询；建议保留客户/供应商、产品/Finishing、日期、单据、数量、单位价格、币种，历史成交价不被主数据新价格覆盖；交易价格历史与主数据价格修改审计是否均需要、来源单据及生效状态待确认。
+- AR/Item Purchase Price History（已提出）：Sales 维护销售历史查询，Procurement 维护采购历史查询；建议保留客户/供应商、产品/Finishing、日期、单据、数量、单位价格、币种，历史成交价不被主数据新价格覆盖；交易价格历史与主数据价格修改审计是否均需要、来源单据及生效状态待确认。
 - Integration Settings/Logs、权限、安全、Workflow Engine 及 AI-Native 为公共能力。
 
 ### 3.7 外部集成（保留原需求）
@@ -183,8 +183,8 @@ E-Print 为外包印刷供应商。当前明确的交付渠道是 **Resend 邮�
 
 ## 4. 核心数据实体（概念层，按模块归属）
 
-- Procurement：Vendor、Purchase Order/Line（主子行）、Goods Receipt、Purchase Return、Supplier Refund、E-Print Statement、AP Price History（查询模型待定）。
-- Sales：Quotation/Line、Sales Order/Line（主子行）、Invoice/Line、Payment、Delivery Order、Sales Return、Customer Refund、Bukku Statement、AR Price History（查询模型待定）。
+- Procurement：Vendor、Purchase Order/Line（主子行）、Goods Receipt、Purchase Return、Supplier Refund、E-Print Statement、Item Purchase Price History（查询模型待定）。
+- Sales：Quotation/Line、Sales Order/Line（主子行）、Invoice/Line、Payment、Delivery Order、Sales Return、Customer Refund、Bukku Statement、Item Sales Price History（查询模型待定）。
 - Inventory：Product/Item（原 Catalog）、Item Bundle/Lines（主子关系）；库存实体待确认。
 - Manufacturing：Finishing、Work Order/Line、SO Line–WO Line Allocation、Artwork File。
 - CRM：Customer、Contact、Customer Label、Conversation Reference。
@@ -214,7 +214,7 @@ E-Print 为外包印刷供应商。当前明确的交付渠道是 **Resend 邮�
 | BR-09 | WO 通过 Resend 邮件提交 E-Print | 已明确 |
 | BR-10 | WhatsApp 通过 Kapso 集成 | 已明确 |
 | BR-11 | Invoice、Payment、Bill 与 Bukku 对接 | 已明确，接口细节待确认 |
-| BR-12 | Invoice 不依赖 WO 生成 | 设计建议，未确认 |
+| BR-12 | Invoice 仅从 SO 生成；普通 SO 创建 WO 前必须有有效 Invoice | 已确认 |
 | BR-13 | Sales 与 Procurement 均支持 Return，区别于 Refund | 已明确 |
 | BR-14 | Bundle 展开为一个 Main Line 与关联 Sub Lines | 已明确 |
 | BR-15 | Manufacturing 支持委外，Vendor Master 支持 Subcontractor | 已明确 |
@@ -222,7 +222,7 @@ E-Print 为外包印刷供应商。当前明确的交付渠道是 **Resend 邮�
 | BR-17 | 财务相关字段尽量覆盖适用 Bukku 字段规范 | 已明确，映射待验证 |
 | BR-18 | SO/PO 明细必须包含 Order Detail | 已明确 |
 | BR-19 | 创建 BOM 后可通过 Workflow 自动创建 Bundle | 已明确 |
-| BR-20 | SO 按钮通过 Workflow 创建 WO；委外下发自动创建 PO 并发送 E-Print 邮件 | 已明确 |
+| BR-20 | SO 按钮通过 Workflow 创建 WO；独立 Create PO 与 Release WO Workflow；后者发送 E-Print 邮件 | 已明确 |
 | BR-21 | 支持 Bukku 既有资料 Workflow 导入及 Customer 导入按钮 | 已明确 |
 | BR-22 | MGX 与 Bukku 编号分离，界面显示独立 Bukku 字段 | 已明确 |
 
@@ -270,7 +270,7 @@ E-Print 为外包印刷供应商。当前明确的交付渠道是 **Resend 邮�
 | ID | Trigger | Action |
 |---|---|---|
 | WF-001 | SO Create Work Order 按钮 | 验证并创建 WO、关联来源行 |
-| WF-002 | WO 委外下发 | 验证付款及工单、自动创建 PO、准备 OneDrive URL、Resend 邮件至 E-Print |
+| WF-002 | WO 委外下发 | 验证付款、工单及适用 PO 条件，准备 OneDrive URL、Resend 邮件至 E-Print；Create PO 独立编排 |
 | WF-003 | BOM 创建 | 按映射自动创建 Item Bundle |
 | WF-004 | Import Customer from Bukku 按钮 | 获取 Bukku 客户资料、映射并导入 CRM，保留独立外部编号 |
 | WF-005 | 业务通知触发（具体条件待确认） | Kapso 发送客户订单资料及通知 |
@@ -287,30 +287,30 @@ Workflow 引擎仍独立选型；建议支持执行记录、权限、重试、�
 
 | 编号 | 问题 | 当前状态 |
 |---|---|---|
-| Q01 | Invoice 从 SO、WO 还是两者创建？如何避免重复？ | 待确认；建议从 SO |
-| Q02 | Full／Partial／Credit Sales 的印刷放行条件、权限及例外？ | 部分明确，细节待确认 |
-| Q03 | 合并 WO 的多张 SO 是否仍可分别开票？ | 待确认；建议允许独立开票 |
-| Q04 | MGX 负责业务、Bukku 负责正式会计是否成立？ | 待确认 |
+| Q01 | Invoice 从 SO、WO 还是两者创建？如何避免重复？ | 已确认（见第 12 节） |
+| Q02 | Full／Partial／Credit Sales 的印刷放行条件、权限及例外？ | 已确认（见第 12 节） |
+| Q03 | 合并 WO 的多张 SO 是否仍可分别开票？ | 已确认（见第 12 节） |
+| Q04 | MGX 负责业务、Bukku 负责正式会计是否成立？ | 已确认（见第 12 节） |
 | Q05 | OneDrive 文件夹按 SO 还是 WO 分类？链接有效期及外部访问策略？ | 待确认 |
 | Q06 | Power Apps 是否强制？Web 技术栈、数据库、部署目标是什么？ | 待确认 |
-| Q07 | Quotation 是否必经？Quotation→SO 转换规则？ | 待确认 |
+| Q07 | Quotation 是否必经？Quotation→SO 转换规则？ | 已确认（见第 12 节） |
 | Q08 | SO／WO／Invoice／PO 编号、状态、修改取消及审批规则？ | 待确认 |
-| Q09 | Catalog、Finishing 的价格与成本计算方法？ | 待确认 |
+| Q09 | Catalog、Finishing 的价格与成本计算方法？ | 已确认（见第 12 节） |
 | Q10 | Bukku 同步方向、时机、税务字段、幂等与失败重试？ | 待验证 |
 | Q11 | Kapso 的具体 API、Webhook、媒体文件和模板消息能力？ | 待验证 |
 | Q12 | Resend 发件域名、邮件模板、供应商收件人与发送回执？ | 待确认 |
 | Q13 | E-Print 拒稿、确认、完成、Statement 的反馈如何录入？ | 待确认 |
-| Q14 | Dashboard 统计口径、Vendor Reservation Amount 定义？ | 待确认 |
-| Q15 | 系统角色、用户权限、审计、备份和数据保留要求？ | 待确认 |
-| Q16 | MVP 范围、阶段优先级、验收测试及上线条件？ | 待确认 |
-| Q17 | Inventory 实际库存范围、仓库及成本核算？ | 待确认 |
-| Q18 | BOM 创建及 Bundle Workflow 已明确；内部生产、Routes 范围？ | 待确认 |
-| Q19 | AR/AP Price History 是否包含主数据价格修改审计？ | 待确认 |
-| Q20 | 五模块主数据归属及新增建议功能是否接受？ | 五模块大致认可，新增建议细节待确认 |
+| Q14 | Dashboard 统计口径、Vendor Reservation Amount 定义？ | 已确认（见第 12 节） |
+| Q15 | 系统角色、用户权限、审计、备份和数据保留要求？ | 已确认（见第 12 节） |
+| Q16 | MVP 范围、阶段优先级、验收测试及上线条件？ | 已确认（见第 12 节） |
+| Q17 | Inventory 实际库存范围、仓库及成本核算？ | 已确认（见第 12 节） |
+| Q18 | BOM 创建及 Bundle Workflow 已明确；内部生产、Routes 范围？ | 已确认（见第 12 节） |
+| Q19 | AR/Item Purchase Price History 是否包含主数据价格修改审计？ | 已确认（见第 12 节） |
+| Q20 | 五模块主数据归属及新增建议功能是否接受？ | 已确认（见第 12 节） |
 | Q21 | AI-Native API/Tool Calling/MCP 与 Modern Web Guidance 调研方案？ | 待调研 |
 | Q22 | Refund 与 Credit Note、Bukku 同步、收货及交付规则？ | 待确认 |
-| Q23 | Bundle 主子行展开已明确；定价、数量及适用单据？ | 待确认 |
-| Q24 | 同一 SO Line 是否允许数量拆分、WO 分配及取消规则？ | 待确认 |
+| Q23 | Bundle 主子行展开已明确；定价、数量及适用单据？ | 已确认（见第 12 节） |
+| Q24 | 同一 SO Line 是否允许数量拆分、WO 分配及取消规则？ | 已确认（见第 12 节） |
 | Q25 | WhatsApp Web + Extension 的客户识别、快捷操作、Coexistence、浏览器兼容性及平台条款？ | 待验证 |
 | Q26 | NocoBase 按需参考/复用接口及模块、许可、升级；如复用 UI 再验证兼容性？ | 待调研 |
 | Q27 | ERPNext 五模块业务规范映射及独立 Workflow Engine 选型？ | 待调研 |
@@ -332,7 +332,7 @@ Workflow 引擎仍独立选型；建议支持执行记录、权限、重试、�
 - v0.2：明确 Resend、Kapso、OneDrive、Bukku 和 E-Print 集成方向。
 - **v0.3（2026-11-09）**：汇总为单一 GitHub 需求文档，明确需求状态、业务规则、流程、数据实体、实施建议与开放问题。
 
-- **v0.4（2026-12-20）**：重组为 Procurement、Sales、Inventory、Manufacturing、CRM；取消独立 Master Data 模块，保留原有需求；补充 AR/AP Price History、AI-Native 与 Modern Web Guidance 调研。新增库存、CRM、内部生产等建议未获批准。
+- **v0.4（2026-12-20）**：重组为 Procurement、Sales、Inventory、Manufacturing、CRM；取消独立 Master Data 模块，保留原有需求；补充 AR/Item Purchase Price History、AI-Native 与 Modern Web Guidance 调研。新增库存、CRM、内部生产等建议未获批准。
 
 - **v0.5（2026-12-20）**：根据五模块审阅补充 AP/AR Refund、收货/交付、Item Bundle、SO–WO 行级多对多、Workflow、Kapso Inbox 与 NocoBase/ERPNext/shadcn/ui 架构方向。
 
@@ -342,6 +342,111 @@ Workflow 引擎仍独立选型；建议支持执行记录、权限、重试、�
 
 - **v0.8（2026-12-20）**：明确 Kapso 后端必须保留，CRM Inbox 优先 Official WhatsApp Web + MGX Browser Extension；保留客户详情及业务按钮，原生聊天操作由 WhatsApp Web 负责，具体可行性待 PoC。
 
+- **v0.9（2026-12-20）**：确认 A 类 15 项业务决策，新增第 12 节作为现行规则；与旧草案冲突时以第 12 节为准。
+
 ## 11. 下一步
 
-五模块大致认可；先审阅本轮补充需求及架构方向，再进行技术调研、开放问题、MVP 与正式 PRD。本次止于需求文档更新，不进入设计、开发或部署。**本文件提交 GitHub 不代表功能已开发、测试或上线。**
+A 类已完成 15/15；下一步审查 D 类新增建议、B 类功能细节、C 类技术调研，再编写正式 PRD。本次止于需求文档更新，不进入设计、开发或部署。**本文件提交 GitHub 不代表功能已开发、测试或上线。**
+
+
+## 12. v0.9 已确认业务决策（现行基准）
+
+本节优先于第 1–8 节中尚未更新的历史草案、建议及冲突描述。接口能力、会计处理细节和未确认技术方案不因业务确认而视为已验证。
+
+### Q01 — Invoice、Payment、DO 与 WO
+- Invoice 仅由 SO 产生，不由 WO 产生；支持 1:1、N:1（同一 Customer Account）、1:N，防止重复开票。SO→DO、SO→Payment 独立；付款可先于发票登记，后续分配。核心不硬编码 Invoice 与 Payment 顺序，由 Workflow 控制。
+- 普通 SO 必须有有效 Invoice 才能创建 WO（不是仅放行时检查）；Internal Absorb 例外。Release 验证适用付款/信用、Artwork、PO 条件。DO 支持部分、多次交付。
+
+### Q02 — Cash/Credit、供应商预付款
+- Cash Invoice 默认；普通现金订单须全额付款才开 Cash Invoice，部分付款先登记；Credit Sales 经授权可先开票后收款，授权/额度细节待定。
+- Create PO 与 Release WO 分离。Vendor Payment Model 支持 Prepaid Balance、Cash on Purchase、Credit Terms；最低充值额可配置，E-Print 实际最低金额待验证。
+- Supplier Advance/Top-up、Supplier Bill、Supplier Payment、Advance Allocation、Statement 独立。提交时预留，E-Print 接受时实际扣减并解除预留；拒绝解除，重新提交重新预留。Available = Prepaid Balance − Reservation；避免重复扣减。
+- MGX PO 自动同步 Bukku Bill；未来按实际订单成本而非充值金额核算，不手工在 Bukku 将充值直接记作费用。实际资金转移、供应商预付款及结算的会计/API 实现待验证。
+
+### Q03 — Consolidated WO
+- 支持跨客户合版；Invoice 合并仅限同一 Customer Account，WO 合并/拆分不改变 Invoice/Payment。所有来源行验证开票及付款条件，任一不满足则阻止放行，除非移除该行。预留/扣减基于实际委外成本而非销售金额。
+
+### Q04 — MGX 与 Bukku
+- MGX 为 Operational ERP，Bukku 为 Financial System of Record；不重复建设 GL。MGX 财务字段覆盖适用 Bukku 字典；独立编号、Record ID、Sync Status、Workflow 导入/导出、失败保留记录并记录日志/重试、定期对账。
+- CRM/WO/Inventory 业务由 MGX 管理；Customer/Vendor/Product 及适用财务交易按 API 映射同步；Quotation/SO/PO/Advance/Refund 等直接 API 支持待验证。正式账务余额、GL、COA、银行对账、财务报表、税务及电子发票以 Bukku 为准。
+
+### Q07 — Quotation
+- 报价可选，支持直接 SO；主子行、Order Detail、Bundle、Valid From/To、Kapso 分享、Duplicate、Create SO。
+- 转换继承客户、Item、数量、价格、Finishing、Order Detail 和来源引用；SO 修改不回写报价。支持部分转换、防重复数量，1→1/N、N→1（同客户）。
+- 状态 Draft/Sent/Accepted/Rejected/Expired/Converted/Cancelled。
+
+### Q09 — Pricing、Discount、Costing
+- Inventory 统一 Item Master；Sales/Purchase Price List 分离，客户/供应商特定价格、有效期、手工价格调整、不可被新主数据覆盖的历史价格。
+- Group Bundle 主行不定价；FGS + Finishing 主行可定价，子行独立价格，汇总不重复计入。每种 Name Card 包装规格为独立 FGS Item（如 100/500/1000 pcs）；Quantity Break 用于同一 Item 多包数量。Finishing 支持按件/批/固定/面积/百分比定价。
+- 仅 Header Total Discount 金额，不设 Line Discount 或折扣协议；独立记录，不改变成交单价；Sales/Purchase Discount Report，避免报价/SO/Invoice 重复统计。Bukku 折扣字段映射待验证。
+- 合版共享实际成本按面积分配（宽×长×实际件数，考虑包装换算）；直接专属加工/设计成本独立归属的细节待设计。SO 行显示 Estimated/Actual Cost、Profit、Margin、Cost Variance、Cost Status（Pending/Partial/Finalized）、WO 引用及更新时间；累计多 WO，供应商调整及 Rework 更新实际成本和利润，保留审计。
+- 五模块均有 Reports；公共过滤、排序、分组、个性化、保存视图、Excel/CSV/PDF 导出、Drilldown、合计及 AI 查询。
+
+### Q14 — Dashboard
+- Sales：Total Sales Cases/Amount（有效 SO、净折扣）、Pending SO Cases/Amount（未完成履约）、Customer Outstanding（已开票未收）、Pending SO Payment（未开票未收）。
+- Manufacturing：Total WO Cases/Amount（已确认实际成本，否则标识估算）、Pending WO Cases/Amount、Completed WO Cases、Consolidated Cost Savings。
+- Procurement：Total PO Cases/Amount、Vendor Outstanding、Prepaid Balance、Reservation Amount、Available Balance。
+- Financial：Current Bank Balance、Current Cash Balance、Total Cash & Bank（Bukku 账面余额、显示同步时间）、Actual Gross Profit、Actual Gross Margin。
+- 总量支持 Today/Week/Month/Year/Custom；当前待处理及余额不受期间过滤。Total Discount 仅报表。Internal Absorb 不作为正常销售收入；其成本单独分析，整体经营利润反映吸收成本（详细统计口径待细化）。
+
+### Q15 — Security、Audit、No Hard Delete
+- 初期单用户、多用户就绪；RBAC 覆盖模块/页面/操作/字段/报表/Workflow/Integration/API；AI 与用户共享权限及业务验证。集中审计、永久业务记录保留。
+- 交易 Void、主数据 Deactivate；保留编号、关系、原始记录，默认隐藏，支持 Active/Voided/All，Void 只读、必须记录原因/操作者/时间，不复用编号；停用主数据不得用于新交易，历史仍可查。已过账记录须正式冲销/Credit Note/同步，不可仅隐藏；无普通管理员绕过，API/AI/Workflow 同样执行。
+- 审计/停用/作废/冲销报表。Microsoft SSO、MFA、每日自动备份、定期恢复测试延后；基础认证、HTTPS、API 安全保留，正式上线前基础备份建议保留。
+
+### Q16 — MVP 与实施
+- 五模块、基础层优先、Workflow 核心、各模块 Reports、端到端真实业务 MVP、模块化增量、每功能验收标准、可扩展、AI-native 从第一阶段设计。
+- 建议顺序 Foundation→Inventory Master→CRM/Sales→Manufacturing/Procurement→Integration→Reports→Advanced AI。
+- MVP：供应商/PO/Bill/Payment/Advance/Reservation；报价/SO/Invoice/Payment/Discount/DO/Return；Item/UOM/Bundle；BOM/Finishing/Basic Route/WO/Consolidation/Rework/面积成本；CRM Company/Customer/Contact/Labels/WhatsApp Extension；Workflow Designer/Action/Log；Bukku/Kapso/OneDrive/Resend；用户权限/审计/编号/作废；Reports/Dashboard；API/Tool Calling 基础。
+- 延后高级 WMS、内部排程、高级 CRM/估值/AI、多公司、高级报表设计及 Q15 延后项。具体验收及上线条件仍需 PRD。
+
+### Q17 — Inventory、Batch、Delivery
+- Item Group FGS/RM/PKG/FIN/SVC、Stock Control、Supply Method（Purchase/Manufacture/Subcontract/Service）独立。FGS 可库存或非库存；非库存不产生虚拟库存移动。
+- Site/Warehouse/Location、基本 Receipt/Issue/Adjustment/Transfer；收货证明不必然等于库存入库。库存 Weighted Average，非库存实际订单成本，合版面积分摊；高级 WMS/Serial/Closing 延后。
+- Batch Tracking 纳入 MVP；E-Print Job ID 为业务 Batch Number，接受时 Workflow 创建/分配，初期可手工录入。内部唯一 ID 与供应商 Job ID 范围区分；非库存亦可引用 Batch；多 SO 可共享 Batch，WO 可对应多个 Job。支持追溯报表。
+- Delivery Method 支持 Customer Collection、MGX Delivery、未来 E-Print→Customer（供应商能力待验证）；SO Header 默认，WO/PO 可覆盖，支持部分交付、收件人/地址/快递/Tracking/费用/POD/状态/日期。
+
+### Q18 — BOM、Bundle、Route
+- BOM 与 Bundle 独立；BOM 包含材料、工序、Finishing；Workflow 仅映射交易相关组件生成 Bundle。BOM 版本、默认、生效、停用；Basic Route Master 纳入 MVP，内部/委外工序、多工序/供应商及版本；WO 保存 BOM/Route 快照。委外 BOM 不强制原材料。高级 MRP/产能/排程延后。
+- Standard WO 继承 SO；Consolidated WO 可重定义生产行；Rework 继承原 SO 并调整生产。BOM/Route/Finishing 报表。
+
+### Q19 — Item Price History
+- Item Number 为核心；Inventory 统一查询，Sales/Procurement/Manufacturing 提供相关入口；正式取消 AR/AP Price History 命名。
+- Sales Price History 来自有效 SO Lines；Purchase Price History 来自有效 PO Lines；Customer/Vendor/日期/UOM/Currency 为过滤条件；Last/Lowest/Highest/Quantity-weighted Average（同可比单位及币种）。
+- Item Master、Quotation、SO、PO、WO 提供相关查询入口；Price List Change History 独立；历史成交价不可被主数据覆盖；Internal Absorb 排除销售历史，Void 默认排除；Discount History 独立；Actual Cost/ Rework Cost 不等同 Purchase Price；报表及 Excel 导出。
+
+### Q20 — 五模块及 Master Data Ownership
+- 不设独立 Finance 或 Master Data Module。每个主数据唯一归属，其他模块引用；五模块均提供 Master Data/Transactions/Inquiries/Reports/Setup，公共 Workflow/Integration/Security/Reporting/AI/Dashboard 不构成第六模块。
+- Procurement：Vendor、Payment Terms、Purchase Price List；PO/Bill/Supplier Payment/Advance/Allocation/Receipt/Return/Refund/Credit Note；采购价格、Outstanding/Prepaid/Reservation 查询；采购分析、折扣、供应商质量、E-Print 对账。
+- Sales：Sales Price List；Quotation/SO/Invoice/Customer Payment/DO/Return/Refund/Credit Note/Internal Absorb；销售价格、Outstanding、Profitability；销售分析、折扣、利润、Internal Absorb、Bukku 对账；Payment Types/Order Types/Delivery Methods。
+- Inventory：Item/Group/Category/UOM/Bundle/Site/Warehouse/Location/Batch/Printing Specifications；库存交易、On-hand、Batch Traceability、Item Price History；Item Usage/Movement/Valuation/Aging。
+- Manufacturing：BOM/Finishing/Production Process/Route；Standard/Consolidated/Rework WO、Artwork、Subcontracting、Submit/Resubmit、Actual Cost Allocation；WO Status/Cost/Batch/Rework；BOM Cost/WO Cost/合版节省/Rework/Subcontracting 报表。Finishing 加工定义归 Manufacturing，可交易 Item 归 Inventory。
+- CRM：Company、Customer、Contact、Customer Group、Customer Label；WhatsApp Web + Extension、Customer Activities；Leads/Opportunities 延后；Customer/Company 360、订单及通讯历史、公司客户清单、销售/利润/活动/新旧客户/Outstanding 报表。
+- Company Master 必须归 CRM，表示客户所属组织；一家公司可关联多个 Customer，个人客户可无 Company。SO 选 Customer 自动显示 Company；Customer 与 Invoice Account 可不同。公司字段：Company ID/Name/Status 必填，注册号/TIN/SST/地址/行业/电话/邮箱/网站可选。MGX 自身 Legal Entity/Business Profile 属 System Administration，区别于 CRM Company；Bukku 映射待验证。
+- 公共功能：用户角色权限、Workflow Designer/Custom Action/Execution History、集成、文件及分享、打印模板/PDF、Reporting Framework、View Dropdown/Custom Views/Column Settings、Number Sequence/Void/Deactivate/Audit、AI API/Tool Calling/MCP readiness、Dashboard。具体高级配置范围待 D 类确认。
+
+### Q23 — Bundle
+- Group Bundle 主行不定价；FGS + Finishing Bundle 主行可定价；子行独立价格成本，主行汇总不重复计入。
+- Base Quantity 支持 Proportional 与 Fixed 子行数量；Quotation/SO/PO 展开，WO/Invoice/DO 继承相关交易行，Return 引用原交易，Rework 继承原 SO；不以最新 Bundle 重建历史交易。
+- 展开后可增删（逻辑移除）/替换/调整子行数量价格，主行数量变更重算比例子行，不修改 Master；保存历史快照。Bundle Version/Default/Effective Date/Deactivate/BOM Reference/Workflow；仅 Header Total Discount。
+
+### Q24 — Allocation
+- 1/N SO Line Groups（Main+Sub）→1 WO；支持同 SO 多 WO、跨 SO 合版、部分数量分配。普通累计分配不得超过有效 SO 数量；Rework 独立。
+- Ordered/Allocated/Remaining/Produced/Delivered/Returned/Rework/Rework Completed/Cancelled Quantity；Remaining = Ordered − Allocated − Cancelled。保留分配历史及幂等保护。
+- Workflow 创建前验证 Invoice 或 Internal Absorb、适用付款/信用规则、剩余数量；Standard 继承、Consolidated 重定义生产明细。Create PO 独立。
+- Pending WO Void 释放分配；Submitted 验证供应商状态；Accepted 处理供应商取消及成本；Completed 不直接 Void，走受控冲销/退货。保留记录。
+- SO Line Related Transactions 查询 Invoice/Payment/WO/PO/Batch/DO/Return/Actual Cost/Profitability History，显示最终 Cost/Profit/Margin。
+
+### 12.16 其他已明确修订
+- SO View Dropdown 必须存在，不限定 Microsoft Lists UI。Duplicate 仅单张 SO，复制业务明细为新 Draft，不复制 Invoice/Payment/WO/Batch/DO/实际成本。
+- 每条 Customer Payment 提供 Upload 按钮；OneDrive 一张 SO 一个主文件夹，分类保存 Artwork 原稿/终稿、每笔付款凭证及业务文件。合版 WO 独立文件夹与共享引用为建议；链接权限/生命周期仍待验证。
+- 客户 WhatsApp 分享优先 Bukku Share Link（如支持），自建打印非前置条件；MGX PDF/OneDrive 为候选备选，Kapso 发送。
+- Internal Absorb 是独立 SO Order Type，可主动决定不向客户收费，无需原 SO；不产生 Invoice/Payment，允许创建 WO，保留 PO/Bill/DO/Batch/实际成本，不等同 Discount。
+- Rework：客户退货后同一原 SO 创建新 WO，不 Duplicate 或重开旧 WO；支持全部/部分/多次，保留原 WO/PO/Batch/DO；不重复 Invoice/Payment，新 PO/Batch/DO 按需，累计实际成本及重算利润，记录来源/退货/原因/序号/成本责任，供应商可承担成本。独立 Rework Workflow、数量及报表；与未接受前拒稿 Resubmit（同一 WO）区分。MVP 纳入 Rework。
+
+### 12.17 待决策分类
+- A（已确认 15/15）：Q01、02、03、04、07、09、14、15、16、17、18、19、20、23、24。
+- B（待细化 12）：Q05、08、12、13、22、28、29、32、33、34、35、36。
+- C（待调研 9）：Q06、10、11、21、25、26、27、30、31。
+- D（新增建议，未确认）：Q37 Visual Workflow Designer；Q38 Custom Buttons；Q39 Custom Fields；Q40 Custom List Views；Q41 English UI/Unicode；Q42 Single Company/Future Multi-company；Q43 MYR/Multi-currency；Q44 AI 权限；Q45 AI 敏感操作审批；Q46 Desktop Responsive；Q47 DEV/UAT/PROD；Q48 Modular Upgrade。
+- D 类具体范围尚未批准；A 类确认不代表 API、技术可行性或最终 PRD 已签核。
