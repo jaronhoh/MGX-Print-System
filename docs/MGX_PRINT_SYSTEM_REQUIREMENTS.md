@@ -1,7 +1,7 @@
 # MGX Print System — 综合业务需求文档
 
-> 版本：v0.3（需求整理草案）  
-> 日期：2026-11-09  
+> 版本：v0.4（ERP 五模块重组／待审阅）  
+> 日期：2026-12-20  
 > 项目：MGX Print System  
 > 状态：需求收集／待业务确认；**不是已签核的最终 PRD**  
 > 范围：汇总目前讨论过的 MGX Print System 需求，未确认事项保留为开放问题。
@@ -36,105 +36,63 @@ MGX Print System 是面向小型印刷业务的 ERP，集中处理 WhatsApp 客�
 
 **注意**：历史讨论中的 SO、WO、Invoice 先后顺序存在不同版本。本节是业务流程草案，不代表固定的系统执行顺序。
 
-## 3. 功能模块
+## 3. ERP 五大业务模块（待用户审阅）
 
-### M01 — Dashboard
+仅设五个业务模块；Master Data 按归属模块维护，其他模块引用同一记录。Dashboard、集成设置及 AI 为公共能力，不是独立业务模块。以下新增建议不代表已批准范围。
 
-显示以下指标：
-- Pending Sales Order：数量、金额。
-- Sales：Daily／Weekly／Monthly。
-- Pending Work Order：数量、金额。
-- Vendor Outstanding Amount。
-- Vendor Reservation Amount。
+### M01 — Procurement（采购管理）
+- Master Data：Vendor；Payment Terms（建议）。
+- Transactions：Purchase Order、Supplier Bill；Vendor Payment（待确认）。
+- Inquiries：AP Purchase Price History、Vendor Outstanding Amount、Vendor Reservation Amount。
+- Reports：E-Print Monthly Reconciliation（WO Cost Total vs Statement Total、Match Yes/No、Statement PDF）。
+- Integration：PO → Bukku Bill。
+- 待细化：WO/PO/Bill 关系、采购价格、审批、账期、对账差异容忍度、跨月费用、重复工单、调整及确认人。
 
-**待细化**：各指标的金额口径、状态筛选、日期归属、币种及是否包含税费；Vendor Reservation Amount 的定义。
+### M02 — Sales（销售管理）
+- Master Data：Sales Price List（建议）；引用 CRM Customer 与 Inventory Product。
+- Transactions：Quotation Header/Lines、Sales Order Header/Job Item Lines、Invoice Header/Job Item Lines、Payment Lines、Credit Sales。
+- SO 列表采用 Microsoft Lists 风格；Catalog 与 Finishing 统一明细；Duplicate、WhatsApp 原始消息提取草稿并人工核对；单张或多张 SO 创建 WO/Invoice。
+- Quotation 支持 WhatsApp 分享；转换 SO 为建议，版本、有效期、审批、接受状态待定义。
+- Payment Lines：Payment Type（Bank In、Cash Deposit、Cash、DuitNow QR 等）、Recipient Reference、Amount RM、Payment Slip；Pending、Partial Payment、Full Payment。
+- Inquiries：AR Sales Price History、Pending SO 数量/金额；Customer Outstanding（建议）。
+- Reports：Daily/Weekly/Monthly Sales；Bukku Monthly Reconciliation（ERP Invoice Sales Total vs Bukku Statement Total、Match Yes/No、Statement PDF）。
+- Integration：Bukku Invoice/Payment；Kapso 分享报价及发票。
+- Setup：Payment Types。
+- 待细化：编号、税费、折扣、状态、修改取消、合并限制、客户确认、开票来源、收款分配、退款、超额、信用销售、同步回写、对账口径及差异处理。
 
-### M02 — Master Data
+### M03 — Inventory（库存管理）
+- Master Data：Product/Item Master（原 Catalog）；Product Categories、Units of Measure、Warehouses、Locations（建议）。
+- Transactions（建议）：Inventory Receipts、Issues、Transfers、Adjustments。
+- Inquiries（建议）：On-hand Inventory、Inventory Transactions。
+- Reports：Inventory Valuation（待确认）。
+- Setup：Inventory Settings（建议）。
+- 产品类型及是否库存管理待确认；印刷成品、原材料、设计服务、Finishing Service 可作为分类示例，不代表现有库存。
+- 当前外包印刷为主，库存交易、仓库、成本核算是否纳入 MVP 待确认。Finishing 主数据归 Manufacturing，Inventory/Sales/Procurement 引用，避免重复维护。
 
-管理 Customer、Contact、Vendor、Catalog（印刷产品／服务）及 Finishing（后加工项目）。
+### M04 — Manufacturing（生产管理）
+- Master Data：Finishing；Production Processes（建议）；BOM、Routes（待确认）。
+- Transactions：Work Order Header/Job Item Lines、Consolidated WO、Artwork Management、Submit to Print、Resubmit。
+- 1 SO → 1 WO 可自动建立并引用原 Artwork；N SO → 1 WO 需上传新合并 PDF/JPG 并生成共享 URL，完成前 Pending。
+- WO 状态至少 Pending、Submitted；Catalog/Finishing 统一明细；普通订单 Full Payment 才能提交，Partial Payment 不放行，Credit Sales 例外（授权、额度、到期条件待确认）。
+- Resend 发送 WO Number、Job Details、OneDrive Artwork URL 给 E-Print；拒稿后修改并重新提交。
+- Inquiries：Pending WO 数量/金额、WO Cost、Production Status（待细化）。
+- Integration：OneDrive、Resend、E-Print。
+- 待细化：成本、供应商接受/拒绝反馈、发送失败重试、状态、版本、取消及重复提交保护。
+- 当前定位为 Subcontract Manufacturing；内部生产、BOM、Routes 不视为已批准 MVP。
 
-- 支持从 WhatsApp 联系人／对话建立 Customer 或 Contact 的业务流程。
-- Customer 资料与 Bukku 同步。
-- Catalog 与 Finishing 均可用于订单 Job Item Lines。
+### M05 — CRM（客户关系管理）
+- Master Data：Customer、Contact；Customer Groups（建议）。
+- Transactions：WhatsApp Conversations；Customer Activities、Leads、Opportunities（建议）。
+- Inquiries（建议）：Customer Order History、Communication History、Customer 360° View（引用报价、SO、Invoice、Payment、AR Price History、WO 状态）。
+- Integration：Kapso WhatsApp、Bukku Customer Sync；支持从 WhatsApp 联系人/对话建立 Customer/Contact，订单草稿提取交 Sales。
+- 待细化：字段、客户联系人关系、重复检查、Bukku 主数据归属及同步方向。
 
-**待细化**：字段、客户与联系人关系、重复检查、定价方式、Bukku 主数据归属及同步方向。
+### 3.6 跨模块公共能力（非第六业务模块）
+- Dashboard：Pending SO 数量/金额、Daily/Weekly/Monthly Sales、Pending WO 数量/金额、Vendor Outstanding、Vendor Reservation；指标口径、状态、日期、币种、税费及 Reservation 定义待确认。
+- AR/AP Price History（已提出）：Sales 维护销售历史查询，Procurement 维护采购历史查询；建议保留客户/供应商、产品/Finishing、日期、单据、数量、单位价格、币种，历史成交价不被主数据新价格覆盖；交易价格历史与主数据价格修改审计是否均需要、来源单据及生效状态待确认。
+- Integration Settings/Logs、权限、安全及 AI-Native 为公共能力。
 
-### M03 — Quotation
-
-- 建立 Quotation Header 与 Lines。
-- 支持报价项目与后加工项目。
-- 通过 WhatsApp 分享 Quotation 给客户。
-- 报价转换为 Sales Order 是建议能力，需确认。
-- 报价版本、有效期、审批及接受状态待定义。
-
-### M04 — Sales Order（SO）
-
-- 提供类似 Microsoft Lists 的订单列表视图。
-- Sales Order Header + Job Item Lines。
-- Catalog 和 Finishing 在统一明细行中处理，不要求分成两个独立输入区。
-- 可将完整 WhatsApp 消息导入并提取为 SO 草稿；生成结果应由用户核对。
-- 支持 Duplicate Sales Order。
-- 支持从单张 SO 建立 WO，以及多张 SO 合并建立一张 WO。
-- 支持从单张 SO 建立 Invoice，以及多张 SO 合并建立一张 Invoice。
-- 支持 Full Payment、Partial Payment、Credit Sales 相关业务处理。
-
-**待细化**：订单编号、税费、折扣、报价关联、SO 状态、修改与取消规则、合并限制、AI 提取机制及客户确认流程。
-
-### M05 — Work Order（WO）／E-Print 印刷提交
-
-- 1 SO → 1 WO：自动建立 WO 的业务能力。
-- N SO → 1 WO：支持多张 SO 合并为单张 WO。
-- WO 包含 Header 和 Job Item Lines，可表达 Catalog 与 Finishing。
-- 已讨论的 WO 状态至少包括 Pending、Submitted；其他状态待确认。
-- 普通单张 SO 的 WO 可引用原 Artwork 的 OneDrive 文件。
-- 合并 WO 需要上传新合并的 PDF/JPG Artwork，并生成对应 OneDrive 共享 URL；在完成前保持 Pending。
-- 点击 Submit to Print 后，通过 Resend 向 E-Print 发送 WO 详情及 Artwork 下载 URL。
-- 若 E-Print 拒绝 Artwork，允许修改文件并 Resubmit。
-- 一般订单仅在 Full Payment 后允许 Submit to Print；Credit Sales 为例外。**信用销售的授权、额度及到期条件待确认**。
-- Partial Payment 不自动满足普通订单的提交印刷条件。
-
-**待细化**：WO 成本、供应商接受／拒绝反馈渠道、发送失败重试、状态流转、Artwork 版本、取消／重复提交保护。
-
-### M06 — Invoice & Payment
-
-- 支持 1 SO → 1 Invoice。
-- 支持 N SO → 1 Invoice（合并开票）。
-- Invoice Header、Job Item Lines、Payment Lines 子表。
-- Payment Lines 字段至少包括 Payment Type、Recipient Reference、Amount (RM)、Payment Slip。
-- Payment Type 示例：Bank In、Cash Deposit、Cash、DuitNow QR。
-- 付款状态：Pending、Partial Payment、Full Payment。
-- 支持 Credit Sales。
-- Invoice、Payment 同步到 Bukku。
-
-**待细化**：Invoice 来源是 SO 还是 WO、合并开票规则、收款分配、超额／退款、税务规则、Credit Sales 应收账款、Bukku 回写与重复同步保护。
-
-### M07 — Purchase Order
-
-- 管理向供应商采购／外包印刷的 PO。
-- PO 对应 Bukku Bill 的同步业务需求。
-
-**待细化**：PO 是否由 WO 自动生成、采购价格、批准流程、供应商账期、PO/WO/Bill 对应关系。
-
-### M08 — E-Print Monthly Reconciliation
-
-- 按月汇总 Work Order Cost Total。
-- 记录 E-Print Statement Total。
-- 显示 Match?（Yes／No）。
-- 附上供应商 Statement PDF。
-
-**待细化**：差异容忍度、调整、重复工单、跨月费用、核对明细与确认人。
-
-### M09 — Bukku Monthly Reconciliation
-
-- 按月汇总 MGX ERP Invoice Sales Total。
-- 记录 Bukku Statement Total。
-- 显示 Match?（Yes／No）。
-- 附上 Bukku Statement PDF。
-
-**待细化**：销售净额／含税口径、Credit Note、退款、跨月差异、同步时间差与差异处理。
-
-### M10 — External Integrations
-
+### 3.7 外部集成（保留原需求）
 #### INT-01 Resend — Email
 
 **已明确**：Resend 是 MGX 的邮件集成服务，用于向 E-Print 提交及重新提交 Work Order，并可用于后续系统通知。
@@ -195,9 +153,14 @@ E-Print 为外包印刷供应商。当前明确的交付渠道是 **Resend 邮�
 
 **待细化**：供应商回复是否自动进入系统、订单接收确认、交期及印刷完成状态。
 
-## 4. 核心数据实体（概念层）
+## 4. 核心数据实体（概念层，按模块归属）
 
-Customer、Contact、Vendor、Catalog、Finishing、Quotation、Quotation Line、Sales Order、Sales Order Line、Work Order、Work Order Line、Invoice、Invoice Line、Payment、Purchase Order、Purchase Order Line、Artwork File、Integration Log、E-Print Statement、Bukku Statement。
+- Procurement：Vendor、Purchase Order/Line、E-Print Statement、AP Price History（查询模型待定）。
+- Sales：Quotation/Line、Sales Order/Line、Invoice/Line、Payment、Bukku Statement、AR Price History（查询模型待定）。
+- Inventory：Product/Item（原 Catalog）；库存实体待确认。
+- Manufacturing：Finishing、Work Order/Line、Artwork File。
+- CRM：Customer、Contact。
+- 公共技术实体：Integration Log。
 
 **建议而非定案**：
 - 使用 SO↔WO 关联表支持多张 SO 合并 WO。
@@ -227,17 +190,7 @@ Customer、Contact、Vendor、Catalog、Finishing、Quotation、Quotation Line�
 
 ## 6. 页面与操作（初步）
 
-- Dashboard：指标卡与待处理订单／工单。
-- Master Data：Customer、Contact、Vendor、Catalog、Finishing 列表与表单。
-- Quotation：列表、编辑、分享。
-- Sales Order：Microsoft Lists 风格列表、详情／明细、Duplicate、Create WO、Create Invoice、WhatsApp Import。
-- Work Order：列表、详情、Artwork 上传／链接、Submit to Print、Resubmit。
-- Invoice：列表、详情、Payment Lines、付款凭证。
-- Purchase Order：列表、详情、Bukku Bill 同步。
-- Reconciliation：按月汇总、差异、Statement PDF。
-- Integration Settings／Logs：集成配置与执行日志（建议）。
-
-以上不是最终 UI 设计，权限、菜单和操作按钮的具体布局待确认。
+五大模块各自包含 Master Data、Transactions、Inquiries、Reports、Setup（按实际需要）。具体页面与操作见第 3 节；Dashboard 为公共入口，不独立设 Master Data 菜单。权限与布局待确认。
 
 ## 7. 非功能性与安全需求（建议，待确认）
 
@@ -249,17 +202,11 @@ Customer、Contact、Vendor、Catalog、Finishing、Quotation、Quotation Line�
 - 系统应避免重复提交 WO、重复开票或重复同步 Bukku。
 - 备份、可用性、性能、用户角色、数据保留期限、马来西亚税务／电子发票合规范围尚未定义。
 
-## 8. 分阶段实施建议（未批准）
+## 8. 技术调研及实施范围（未批准）
 
-| 阶段 | 建议范围 |
-|---|---|
-| Phase 1 | Master Data + Sales Order |
-| Phase 2 | Work Order + OneDrive Artwork + Resend E-Print 提交 |
-| Phase 3 | Invoice + Payment + Bukku |
-| Phase 4 | Reconciliation + Dashboard |
-| Phase 5 | Quotation + Purchase Order + Kapso 自动化深化 |
-
-**注意**：此顺序只是早期建议；若 WhatsApp 下单是上线必需功能，应重新评估 Kapso 的阶段优先级。MVP、验收标准及发布日期均未确认。
+- R&D-001 Modern Web Guidance：调研 Codex 开发规范、Baseline Web 技术及 legacy-scan；候选命令 npx modern-web-guidance@latest install 和 npx modern-web-guidance@latest legacy-scan；未安装或执行。
+- R&D-002 AI-Native ERP：用户明确要求系统便于 AI 操作。调研 API-first、结构化 Tool Calling、权限、业务验证、审批、审计、MCP（可选）；AI 与用户共享业务规则，不绕过付款放行或印刷提交控制。具体模型、框架及工具未定。
+- 原 v0.3 阶段建议（Master Data+SO、WO、Invoice/Payment/Bukku、对账/Dashboard、Quotation/PO/Kapso）保留为历史参考，不再作为当前实施顺序；五模块归属审阅后重新确定 MVP、阶段、验收与上线条件。
 
 ## 9. 开放问题与待决策清单
 
@@ -282,6 +229,12 @@ Customer、Contact、Vendor、Catalog、Finishing、Quotation、Quotation Line�
 | Q15 | 系统角色、用户权限、审计、备份和数据保留要求？ | 待确认 |
 | Q16 | MVP 范围、阶段优先级、验收测试及上线条件？ | 待确认 |
 
+| Q17 | Inventory 实际库存范围、仓库及成本核算？ | 待确认 |
+| Q18 | Manufacturing 是否需要内部生产、BOM、Routes？ | 待确认 |
+| Q19 | AR/AP Price History 是否包含主数据价格修改审计？ | 待确认 |
+| Q20 | 五模块主数据归属及新增建议功能是否接受？ | 待审阅 |
+| Q21 | AI-Native API/Tool Calling/MCP 与 Modern Web Guidance 调研方案？ | 待调研 |
+
 ## 10. 需求来源与变更记录
 
 本文件基于本项目对话中已整理的原始 Power Apps 业务笔记及随后补充的集成要求；不是对第三方 API 的技术验证，也不是对原始笔记逐字复制。原始资料未明确的字段与规则均标记为待确认或建议。
@@ -290,6 +243,8 @@ Customer、Contact、Vendor、Catalog、Finishing、Quotation、Quotation Line�
 - v0.2：明确 Resend、Kapso、OneDrive、Bukku 和 E-Print 集成方向。
 - **v0.3（2026-11-09）**：汇总为单一 GitHub 需求文档，明确需求状态、业务规则、流程、数据实体、实施建议与开放问题。
 
+- **v0.4（2026-12-20）**：重组为 Procurement、Sales、Inventory、Manufacturing、CRM；取消独立 Master Data 模块，保留原有需求；补充 AR/AP Price History、AI-Native 与 Modern Web Guidance 调研。新增库存、CRM、内部生产等建议未获批准。
+
 ## 11. 下一步
 
-业务方逐项确认第 9 节开放问题后，才能冻结正式 PRD；再进入 UI 原型、技术设计、开发、测试与部署。**本文件提交 GitHub 不代表功能已开发、测试或上线。**
+先由用户审阅五模块及主数据归属；确认后再讨论开放问题、MVP 与正式 PRD。本次止于需求文档更新，不进入设计、开发或部署。**本文件提交 GitHub 不代表功能已开发、测试或上线。**
